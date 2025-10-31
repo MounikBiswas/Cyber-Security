@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Case of the Digital Ghost | Digital Detective</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Courier New", monospace;
+        background: #0a0f1e;
+        color: #00f6ff;
+        overflow: hidden;
+        cursor: crosshair;
+      }
+
+      #canvas-container {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+      }
+
+      .ui-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 10;
+        pointer-events: none;
+      }
+
+      .ui-overlay * {
+        pointer-events: auto;
+      }
+
+      /* Header */
+      .header {
+        position: absolute;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        text-shadow: 0 0 10px #00f6ff;
+      }
+
+      .header h1 {
+        font-size: 2rem;
+        letter-spacing: 3px;
+        animation: glitch 2s infinite;
+      }
+
+      .header p {
+        font-size: 0.9rem;
+        color: #00ff88;
+        margin-top: 5px;
+      }
+
+      /* Progress Bar */
+      .progress-container {
+        position: absolute;
+        top: 100px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 300px;
+        height: 6px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid #00f6ff;
+      }
+
+      .progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #00f6ff, #ff00ff);
+        width: 20%;
+        transition: width 0.5s ease;
+        box-shadow: 0 0 20px #00f6ff;
+      }
+
+      .progress-text {
+        position: absolute;
+        top: 80px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: #00f6ff;
+        font-size: 0.8rem;
+      }
+
+      /* Chapter Info Panel */
+      .chapter-panel {
+        position: absolute;
+        bottom: 100px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(10, 15, 30, 0.9);
+        border: 2px solid #00f6ff;
+        border-radius: 15px;
+        padding: 30px;
+        max-width: 600px;
+        width: 90%;
+        box-shadow: 0 0 30px rgba(0, 246, 255, 0.5);
+        opacity: 0;
+        transition: opacity 0.5s;
+      }
+
+      .chapter-panel.active {
+        opacity: 1;
+      }
+
+      .chapter-title {
+        font-size: 1.5rem;
+        color: #ff00ff;
+        margin-bottom: 15px;
+        text-shadow: 0 0 10px #ff00ff;
+      }
+
+      .chapter-description {
+        font-size: 1rem;
+        line-height: 1.6;
+        margin-bottom: 20px;
+        color: #00f6ff;
+      }
+
+      .lesson-box {
+        background: rgba(0, 255, 136, 0.1);
+        border: 1px solid #00ff88;
+        border-radius: 10px;
+        padding: 15px;
+        margin-top: 15px;
+      }
+
+      .lesson-box h3 {
+        color: #00ff88;
+        font-size: 1rem;
+        margin-bottom: 10px;
+      }
+
+      .lesson-box p {
+        color: #fff;
+        font-size: 0.9rem;
+      }
+
+      /* Interactive Buttons */
+      .interactive-buttons {
+        display: flex;
+        gap: 15px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .btn {
+        padding: 12px 25px;
+        border: 2px solid #00f6ff;
+        background: rgba(0, 246, 255, 0.1);
+        color: #00f6ff;
+        font-family: "Courier New", monospace;
+        font-size: 1rem;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: all 0.3s;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+      }
+
+      .btn:hover {
+        background: #00f6ff;
+        color: #0a0f1e;
+        box-shadow: 0 0 20px #00f6ff;
+        transform: scale(1.05);
+      }
+
+      .btn.danger {
+        border-color: #ff4444;
+        color: #ff4444;
+      }
+
+      .btn.danger:hover {
+        background: #ff4444;
+        color: #fff;
+      }
+
+      .btn.safe {
+        border-color: #00ff88;
+        color: #00ff88;
+      }
+
+      .btn.safe:hover {
+        background: #00ff88;
+        color: #0a0f1e;
+      }
+
+      /* Navigation */
+      .nav-button {
+        position: absolute;
+        bottom: 30px;
+        padding: 15px 30px;
+        border: 2px solid #ff00ff;
+        background: rgba(255, 0, 255, 0.2);
+        color: #ff00ff;
+        font-family: "Courier New", monospace;
+        font-size: 1.1rem;
+        cursor: pointer;
+        border-radius: 10px;
+        transition: all 0.3s;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        font-weight: bold;
+      }
+
+      .nav-button:hover {
+        background: #ff00ff;
+        color: #fff;
+        box-shadow: 0 0 30px #ff00ff;
+        transform: scale(1.1);
+      }
+
+      .nav-button.next {
+        right: 50px;
+      }
+
+      .nav-button.prev {
+        left: 50px;
+      }
+
+      /* Voice-over Caption */
+      .voiceover {
+        position: absolute;
+        top: 150px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8);
+        border: 1px solid #00f6ff;
+        border-radius: 10px;
+        padding: 15px 25px;
+        max-width: 500px;
+        text-align: center;
+        opacity: 0;
+        transition: opacity 0.5s;
+        font-style: italic;
+      }
+
+      .voiceover.active {
+        opacity: 1;
+      }
+
+      /* Password Input Game */
+      .password-game {
+        display: none;
+        margin-top: 20px;
+      }
+
+      .password-game.active {
+        display: block;
+      }
+
+      .password-input {
+        width: 100%;
+        padding: 12px;
+        background: rgba(0, 0, 0, 0.5);
+        border: 2px solid #00f6ff;
+        border-radius: 8px;
+        color: #00f6ff;
+        font-family: "Courier New", monospace;
+        font-size: 1rem;
+        margin-bottom: 10px;
+      }
+
+      .password-strength {
+        height: 8px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 5px;
+        overflow: hidden;
+        margin-bottom: 10px;
+      }
+
+      .password-strength-bar {
+        height: 100%;
+        width: 0%;
+        transition: all 0.3s;
+      }
+
+      /* Security Actions */
+      .security-actions {
+        display: none;
+        margin-top: 20px;
+      }
+
+      .security-actions.active {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+      }
+
+      .security-item {
+        background: rgba(0, 0, 0, 0.5);
+        border: 2px solid #666;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .security-item:hover {
+        border-color: #00ff88;
+        transform: translateY(-5px);
+      }
+
+      .security-item.completed {
+        border-color: #00ff88;
+        background: rgba(0, 255, 136, 0.2);
+        pointer-events: none;
+      }
+
+      .security-item .icon {
+        font-size: 2rem;
+        margin-bottom: 10px;
+      }
+
+      /* Glitch Animation */
+      @keyframes glitch {
+        0%,
+        100% {
+          transform: translateX(-50%);
+        }
+        25% {
+          transform: translateX(-50%) skew(-2deg);
+        }
+        50% {
+          transform: translateX(-50%) skew(2deg);
+        }
+        75% {
+          transform: translateX(-50%) skew(-1deg);
+        }
+      }
+
+      /* Pulse Animation */
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      /* Intro Screen */
+      .intro-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #0a0f1e;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        transition: opacity 0.5s;
+      }
+
+      .intro-screen.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .intro-title {
+        font-size: 3rem;
+        color: #00f6ff;
+        text-shadow: 0 0 20px #00f6ff;
+        margin-bottom: 20px;
+        animation: pulse 2s infinite;
+      }
+
+      .intro-subtitle {
+        font-size: 1.2rem;
+        color: #ff00ff;
+        margin-bottom: 40px;
+      }
+
+      .start-btn {
+        padding: 20px 50px;
+        font-size: 1.5rem;
+        border: 3px solid #00ff88;
+        background: rgba(0, 255, 136, 0.2);
+        color: #00ff88;
+        cursor: pointer;
+        border-radius: 15px;
+        font-family: "Courier New", monospace;
+        transition: all 0.3s;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+      }
+
+      .start-btn:hover {
+        background: #00ff88;
+        color: #0a0f1e;
+        box-shadow: 0 0 40px #00ff88;
+        transform: scale(1.1);
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .header h1 {
+          font-size: 1.5rem;
+        }
+        .chapter-title {
+          font-size: 1.2rem;
+        }
+        .nav-button {
+          padding: 10px 20px;
+          font-size: 0.9rem;
+        }
+        .nav-button.next {
+          right: 20px;
+        }
+        .nav-button.prev {
+          left: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Intro Screen -->
+    <div class="intro-screen" id="introScreen">
+      <h1 class="intro-title">THE CASE OF THE DIGITAL GHOST</h1>
+      <p class="intro-subtitle">A Cybersecurity Investigation</p>
+      <button class="start-btn" onclick="startExperience()">
+        ENTER INFONET CITY
+      </button>
+    </div>
+
+    <!-- 3D Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- UI Overlay -->
+    <div class="ui-overlay">
+      <!-- Header -->
+      <div class="header">
+        <h1>DIGITAL DETECTIVE</h1>
+        <p id="locationName">INFONET CITY</p>
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-text" id="progressText">Chapter 1 / 5</div>
+      <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+
+      <!-- Voice-over Caption -->
+      <div class="voiceover" id="voiceover"></div>
+
+      <!-- Chapter Panel -->
+      <div class="chapter-panel" id="chapterPanel">
+        <h2 class="chapter-title" id="chapterTitle"></h2>
+        <p class="chapter-description" id="chapterDescription"></p>
+
+        <!-- Interactive Buttons -->
+        <div class="interactive-buttons" id="interactiveButtons"></div>
+
+        <!-- Password Game (Chapter 3) -->
+        <div class="password-game" id="passwordGame">
+          <input
+            type="text"
+            class="password-input"
+            id="passwordInput"
+            placeholder="Try cracking the password..."
+          />
+          <div class="password-strength">
+            <div class="password-strength-bar" id="strengthBar"></div>
+          </div>
+          <p
+            id="passwordFeedback"
+            style="color: #ff4444; margin-bottom: 10px"
+          ></p>
+        </div>
+
+        <!-- Security Actions (Chapter 5) -->
+        <div class="security-actions" id="securityActions">
+          <div class="security-item" data-action="password">
+            <div class="icon">🔑</div>
+            <div>Strong Password</div>
+          </div>
+          <div class="security-item" data-action="2fa">
+            <div class="icon">📱</div>
+            <div>2FA Key</div>
+          </div>
+          <div class="security-item" data-action="update">
+            <div class="icon">🔧</div>
+            <div>Software Update</div>
+          </div>
+          <div class="security-item" data-action="backup">
+            <div class="icon">💾</div>
+            <div>Backup Data</div>
+          </div>
+        </div>
+
+        <!-- Lesson Box -->
+        <div class="lesson-box" id="lessonBox" style="display: none">
+          <h3>🛡️ Cybersecurity Lesson</h3>
+          <p id="lessonText"></p>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <button
+        class="nav-button prev"
+        id="prevBtn"
+        onclick="previousChapter()"
+        style="display: none"
+      >
+        ← PREVIOUS
+      </button>
+      <button class="nav-button next" id="nextBtn" onclick="nextChapter()">
+        NEXT CHAPTER →
+      </button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script>
+      // Global variables
+      let scene,
+        camera,
+        renderer,
+        currentChapter = 0;
+      let particles = [];
+      let buildings = [];
+      let interactiveObjects = [];
+      let securityCompleted = 0;
+
+      // Chapter Data
+      const chapters = [
+        {
+          title: "Chapter 1: The Phishing Lure",
+          location: "Social Media Apartment",
+          description:
+            "Your friend Alex's apartment has been vandalized digitally. A suspicious email sits in the inbox, glowing ominously. Something feels wrong...",
+          voiceover:
+            "Clue detected: A suspicious email. Notice the urgency. Notice the fake bank link. This is phishing.",
+          lesson:
+            "Phishing emails create fake urgency to trick you into clicking malicious links. Always verify sender addresses and hover over links before clicking.",
+          color: "#FF00FF",
+          cameraPos: { x: 0, y: 5, z: 15 },
+        },
+        {
+          title: "Chapter 2: Public Wi-Fi Trap",
+          location: "Public Wi-Fi Park",
+          description:
+            "Data orbs float through the park, representing packets of information. Two Wi-Fi networks appear. One is secure, one is not. Choose wisely...",
+          voiceover:
+            "Public Wi-Fi feels free, but the cost is your privacy. Hackers can watch everything.",
+          lesson:
+            "Unsecured public Wi-Fi allows hackers to intercept your data. Always use VPN on public networks or choose secured connections.",
+          color: "#00F6FF",
+          cameraPos: { x: -10, y: 5, z: 12 },
+        },
+        {
+          title: "Chapter 3: The Weakest Link",
+          location: "Data Vault",
+          description:
+            "The vault protecting Alex's data has a lock, but the password is weak. Try cracking it. See how fast weak passwords fall...",
+          voiceover:
+            "Weak passwords crack instantly. Strong passwords protect your digital identity.",
+          lesson:
+            "Weak passwords (like '1234' or 'password') can be cracked in seconds. Use 12+ characters with mixed cases, numbers, and symbols.",
+          color: "#FF4444",
+          cameraPos: { x: 10, y: 5, z: 12 },
+        },
+        {
+          title: "Chapter 4: The Shadow Market",
+          location: "Hidden Alley",
+          description:
+            "In the dark corners of INFONET CITY, Phant0m sells stolen identities. Alex's passport, credit cards, and personal data float as holograms on the black market.",
+          voiceover:
+            "Your data is valuable. Hackers sell identities like merchandise.",
+          lesson:
+            "Stolen data is sold on dark web markets for identity theft, fraud, and more. Prevention is always better than recovery.",
+          color: "#FF00FF",
+          cameraPos: { x: 0, y: 3, z: 18 },
+        },
+        {
+          title: "Chapter 5: Lockdown & Recovery",
+          location: "Secure Fortress",
+          description:
+            "It's time to secure Alex's digital life. Complete all security measures: strong password, 2FA, updates, and backups. Become a true Digital Detective.",
+          voiceover:
+            "Two-factor authentication. Updates. Backups. You are now a Digital Detective.",
+          lesson:
+            "Complete security requires multiple layers: strong passwords, 2FA, regular updates, and data backups. Together, they create an impenetrable defense.",
+          color: "#00FF88",
+          cameraPos: { x: 0, y: 8, z: 14 },
+        },
+      ];
+
+      // Initialize Three.js Scene
+      function initScene() {
+        scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0a0f1e, 0.02);
+
+        camera = new THREE.PerspectiveCamera(
+          75,
+          window.innerWidth / window.innerHeight,
+          0.1,
+          1000
+        );
+        camera.position.set(0, 5, 15);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(0x0a0f1e);
+        document
+          .getElementById("canvas-container")
+          .appendChild(renderer.domElement);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+        scene.add(ambientLight);
+
+        const pointLight1 = new THREE.PointLight(0x00f6ff, 1, 50);
+        pointLight1.position.set(10, 10, 10);
+        scene.add(pointLight1);
+
+        const pointLight2 = new THREE.PointLight(0xff00ff, 1, 50);
+        pointLight2.position.set(-10, 10, -10);
+        scene.add(pointLight2);
+
+        // Create city skyline
+        createCity();
+
+        // Create particle system
+        createParticles();
+
+        // Handle resize
+        window.addEventListener("resize", onWindowResize);
+      }
+
+      function createCity() {
+        const buildingGeometry = new THREE.BoxGeometry(2, 1, 2);
+
+        for (let i = 0; i < 30; i++) {
+          const height = Math.random() * 15 + 5;
+          const building = new THREE.Mesh(
+            new THREE.BoxGeometry(2, height, 2),
+            new THREE.MeshPhongMaterial({
+              color: Math.random() > 0.5 ? 0x00f6ff : 0xff00ff,
+              transparent: true,
+              opacity: 0.3,
+              emissive: Math.random() > 0.5 ? 0x00f6ff : 0xff00ff,
+              emissiveIntensity: 0.3,
+            })
+          );
+
+          const angle = (i / 30) * Math.PI * 2;
+          const radius = 25 + Math.random() * 10;
+          building.position.set(
+            Math.cos(angle) * radius,
+            height / 2 - 5,
+            Math.sin(angle) * radius
+          );
+
+          buildings.push(building);
+          scene.add(building);
+        }
+      }
+
+      function createParticles() {
+        const particleGeometry = new THREE.BufferGeometry();
+        const particleCount = 1000;
+        const positions = new Float32Array(particleCount * 3);
+
+        for (let i = 0; i < particleCount * 3; i++) {
+          positions[i] = (Math.random() - 0.5) * 100;
+        }
+
+        particleGeometry.setAttribute(
+          "position",
+          new THREE.BufferAttribute(positions, 3)
+        );
+
+        const particleMaterial = new THREE.PointsMaterial({
+          color: 0x00f6ff,
+          size: 0.1,
+          transparent: true,
+          opacity: 0.6,
+        });
+
+        const particleSystem = new THREE.Points(
+          particleGeometry,
+          particleMaterial
+        );
+        scene.add(particleSystem);
+        particles.push(particleSystem);
+      }
+
+      function createChapterObjects(chapterIndex) {
+        // Clear previous interactive objects
+        interactiveObjects.forEach((obj) => scene.remove(obj));
+        interactiveObjects = [];
+
+        // Chapter-specific objects
+        switch (chapterIndex) {
+          case 0: // Phishing email
+            createFloatingEmail();
+            break;
+          case 1: // Wi-Fi orbs
+            createDataOrbs();
+            break;
+          case 2: // Password vault
+            createVault();
+            break;
+          case 3: // Shadow market
+            createMarketHolograms();
+            break;
+          case 4: // Security fortress
+            createSecurityKeys();
+            break;
+        }
+      }
+
+      function createFloatingEmail() {
+        const emailGeometry = new THREE.PlaneGeometry(3, 2);
+        const emailMaterial = new THREE.MeshBasicMaterial({
+          color: 0xff4444,
+          transparent: true,
+          opacity: 0.8,
+        });
+        const email = new THREE.Mesh(emailGeometry, emailMaterial);
+        email.position.set(0, 5, 5);
+        scene.add(email);
+        interactiveObjects.push(email);
+      }
+
+      function createDataOrbs() {
+        for (let i = 0; i < 10; i++) {
+          const orbGeometry = new THREE.SphereGeometry(0.3, 16, 16);
+          const orbMaterial = new THREE.MeshPhongMaterial({
+            color: 0x00f6ff,
+            emissive: 0x00f6ff,
+            emissiveIntensity: 0.5,
+            transparent: true,
+            opacity: 0.7,
+          });
+          const orb = new THREE.Mesh(orbGeometry, orbMaterial);
+          orb.position.set(
+            (Math.random() - 0.5) * 15,
+            Math.random() * 5 + 3,
+            (Math.random() - 0.5) * 15
+          );
+          scene.add(orb);
+          interactiveObjects.push(orb);
+        }
+      }
+
+      function createVault() {
+        const vaultGeometry = new THREE.BoxGeometry(4, 5, 3);
+        const vaultMaterial = new THREE.MeshPhongMaterial({
+          color: 0x666666,
+          metalness: 0.8,
+        });
+        const vault = new THREE.Mesh(vaultGeometry, vaultMaterial);
+        vault.position.set(0, 2.5, 5);
+        scene.add(vault);
+        interactiveObjects.push(vault);
+
+        // Lock
+        const lockGeometry = new THREE.CylinderGeometry(0.5, 0.5, 0.3, 32);
+        const lockMaterial = new THREE.MeshPhongMaterial({
+          color: 0xff4444,
+          emissive: 0xff4444,
+          emissiveIntensity: 0.5,
+        });
+        const lock = new THREE.Mesh(lockGeometry, lockMaterial);
+        lock.position.set(0, 3, 6.6);
+        lock.rotation.x = Math.PI / 2;
+        scene.add(lock);
+        interactiveObjects.push(lock);
+      }
+
+      function createMarketHolograms() {
+        const holograms = [
+          { x: -3, text: "PASSPORT" },
+          { x: 0, text: "CREDIT CARD" },
+          { x: 3, text: "IDENTITY" },
+        ];
+
+        holograms.forEach((h) => {
+          const planeGeometry = new THREE.PlaneGeometry(2, 2.8);
+          const planeMaterial = new THREE.MeshBasicMaterial({
+            color: 0xff00ff,
+            transparent: true,
+            opacity: 0.3,
+            side: THREE.DoubleSide,
+          });
+          const plane = new THREE.Mesh(planeGeometry, planeMaterial);
+          plane.position.set(h.x, 4, 5);
+          scene.add(plane);
+          interactiveObjects.push(plane);
+        });
+      }
+
+      function createSecurityKeys() {
+        const keyPositions = [
+          { x: -4, y: 4, color: 0x00ff88 },
+          { x: -1.5, y: 4, color: 0x00f6ff },
+          { x: 1.5, y: 4, color: 0xff00ff },
+          { x: 4, y: 4, color: 0xffff00 },
+        ];
+
+        keyPositions.forEach((pos) => {
+          const keyGeometry = new THREE.BoxGeometry(1, 1, 0.2);
+          const keyMaterial = new THREE.MeshPhongMaterial({
+            color: pos.color,
+            emissive: pos.color,
+            emissiveIntensity: 0.5,
+          });
+          const key = new THREE.Mesh(keyGeometry, keyMaterial);
+          key.position.set(pos.x, pos.y, 5);
+          scene.add(key);
+          interactiveObjects.push(key);
+        });
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        // Rotate buildings
+        buildings.forEach((building, i) => {
+          building.rotation.y += 0.001;
+        });
+
+        // Animate particles
+        particles.forEach((system) => {
+          system.rotation.y += 0.001;
+        });
+
+        // Animate interactive objects
+        interactiveObjects.forEach((obj, i) => {
+          obj.rotation.y += 0.01;
+          obj.position.y += Math.sin(Date.now() * 0.001 + i) * 0.01;
+        });
+
+        renderer.render(scene, camera);
+      }
+
+      function onWindowResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+
+      // Chapter Management
+      function loadChapter(index) {
+        const chapter = chapters[index];
+        currentChapter = index;
+
+        // Update UI
+        document.getElementById("locationName").textContent = chapter.location;
+        document.getElementById("chapterTitle").textContent = chapter.title;
+        document.getElementById("chapterDescription").textContent =
+          chapter.description;
+        document.getElementById("progressText").textContent = `Chapter ${
+          index + 1
+        } / 5`;
+        document.getElementById("progressBar").style.width =
+          ((index + 1) / 5) * 100 + "%";
+
+        // Show voice-over
+        showVoiceover(chapter.voiceover);
+
+        // Camera animation
+        gsap.to(camera.position, {
+          x: chapter.cameraPos.x,
+          y: chapter.cameraPos.y,
+          z: chapter.cameraPos.z,
+          duration: 2,
+          ease: "power2.inOut",
+        });
+
+        // Create chapter objects
+        createChapterObjects(index);
+
+        // Setup chapter-specific interactions
+        setupChapterInteractions(index);
+
+        // Show/hide navigation
+        document.getElementById("prevBtn").style.display =
+          index > 0 ? "block" : "none";
+        document.getElementById("nextBtn").textContent =
+          index === 4 ? "COMPLETE MISSION" : "NEXT CHAPTER →";
+
+        // Show panel
+        setTimeout(() => {
+          document.getElementById("chapterPanel").classList.add("active");
+        }, 1000);
+      }
+
+      function setupChapterInteractions(index) {
+        const buttonsContainer = document.getElementById("interactiveButtons");
+        const lessonBox = document.getElementById("lessonBox");
+        const passwordGame = document.getElementById("passwordGame");
+        const securityActions = document.getElementById("securityActions");
+
+        // Reset
+        buttonsContainer.innerHTML = "";
+        lessonBox.style.display = "none";
+        passwordGame.classList.remove("active");
+        securityActions.classList.remove("active");
+
+        switch (index) {
+          case 0: // Phishing
+            buttonsContainer.innerHTML = `
+                        <button class="btn danger" onclick="handlePhishing('click')">Click the Email</button>
+                        <button class="btn safe" onclick="handlePhishing('verify')">Verify Sender</button>
+                    `;
+            break;
+          case 1: // Wi-Fi
+            buttonsContainer.innerHTML = `
+                        <button class="btn danger" onclick="handleWifi('unsecured')">FREE_PARK_WIFI</button>
+                        <button class="btn safe" onclick="handleWifi('secured')">PARK_WIFI_SECURE</button>
+                    `;
+            break;
+          case 2: // Password
+            passwordGame.classList.add("active");
+            setupPasswordGame();
+            break;
+          case 3: // Shadow Market
+            buttonsContainer.innerHTML = `
+                        <button class="btn" onclick="showLesson()">Investigate the Market</button>
+                    `;
+            break;
+          case 4: // Security
+            securityActions.classList.add("active");
+            setupSecurityActions();
+            break;
+        }
+      }
+
+      function showVoiceover(text) {
+        const voiceover = document.getElementById("voiceover");
+        voiceover.textContent = text;
+        voiceover.classList.add("active");
+
+        setTimeout(() => {
+          voiceover.classList.remove("active");
+        }, 5000);
+      }
+
+      function showLesson() {
+        const chapter = chapters[currentChapter];
+        document.getElementById("lessonText").textContent = chapter.lesson;
+        document.getElementById("lessonBox").style.display = "block";
+
+        gsap.from("#lessonBox", {
+          scale: 0.8,
+          opacity: 0,
+          duration: 0.5,
+        });
+      }
+
+      // Chapter 1: Phishing Interaction
+      function handlePhishing(action) {
+        if (action === "click") {
+          // Glitch effect
+          document.body.style.animation = "glitch 0.5s";
+          setTimeout(() => {
+            document.body.style.animation = "";
+          }, 500);
+
+          alert(
+            "⚠️ ACCOUNT COMPROMISED! The email was a phishing attack. Phant0m now has access to the fake banking site you logged into."
+          );
+          showLesson();
+        } else {
+          alert(
+            '✅ CORRECT! Always verify the sender address before clicking any links. This email was from "support@b4nk-secure.phishing.com" - clearly fake!'
+          );
+          showLesson();
+        }
+      }
+
+      // Chapter 2: Wi-Fi Interaction
+      function handleWifi(type) {
+        const buttonsContainer = document.getElementById("interactiveButtons");
+
+        if (type === "unsecured") {
+          // Animate data orbs being stolen
+          interactiveObjects.forEach((orb, i) => {
+            gsap.to(orb.material, {
+              opacity: 0,
+              duration: 0.5,
+              delay: i * 0.1,
+            });
+          });
+
+          setTimeout(() => {
+            alert(
+              "⚠️ DATA INTERCEPTED! Phant0m's drone captured all data packets traveling through the unsecured network. Your passwords, messages, and browsing history are now exposed."
+            );
+            showLesson();
+          }, 1500);
+        } else {
+          alert(
+            "✅ SMART CHOICE! The secured network encrypts your data, making it unreadable to hackers. Always look for the lock icon 🔒 and use VPN on public Wi-Fi."
+          );
+          showLesson();
+        }
+      }
+
+      // Chapter 3: Password Game
+      function setupPasswordGame() {
+        const passwordInput = document.getElementById("passwordInput");
+        const strengthBar = document.getElementById("strengthBar");
+        const feedback = document.getElementById("passwordFeedback");
+
+        const weakPasswords = [
+          "1234",
+          "password",
+          "alex",
+          "alex1995",
+          "123456",
+        ];
+
+        passwordInput.addEventListener("input", (e) => {
+          const value = e.target.value.toLowerCase();
+
+          if (weakPasswords.includes(value)) {
+            strengthBar.style.width = "20%";
+            strengthBar.style.background = "#FF4444";
+            feedback.textContent =
+              "💥 CRACKED INSTANTLY! This password is too weak.";
+            feedback.style.color = "#FF4444";
+
+            // Shake vault
+            interactiveObjects.forEach((obj) => {
+              gsap.to(obj.position, {
+                x: obj.position.x + 0.2,
+                duration: 0.1,
+                yoyo: true,
+                repeat: 5,
+              });
+            });
+
+            setTimeout(() => {
+              showLesson();
+            }, 1000);
+          } else if (
+            value.length > 12 &&
+            /[A-Z]/.test(e.target.value) &&
+            /[0-9]/.test(value) &&
+            /[!@#$%^&*]/.test(value)
+          ) {
+            strengthBar.style.width = "100%";
+            strengthBar.style.background = "#00FF88";
+            feedback.textContent =
+              "✅ STRONG PASSWORD! This would take years to crack.";
+            feedback.style.color = "#00FF88";
+
+            // Change lock color to green
+            interactiveObjects.forEach((obj) => {
+              if (obj.material.emissive) {
+                gsap.to(obj.material.emissive, {
+                  r: 0,
+                  g: 1,
+                  b: 0.5,
+                  duration: 0.5,
+                });
+              }
+            });
+
+            setTimeout(() => {
+              showLesson();
+            }, 1000);
+          } else {
+            const strength = Math.min(value.length * 8, 70);
+            strengthBar.style.width = strength + "%";
+            strengthBar.style.background =
+              strength < 50 ? "#FF4444" : "#FFaa00";
+            feedback.textContent =
+              "Keep typing... Add uppercase, numbers, and symbols.";
+            feedback.style.color = "#00F6FF";
+          }
+        });
+      }
+
+      // Chapter 5: Security Actions
+      function setupSecurityActions() {
+        securityCompleted = 0;
+        const items = document.querySelectorAll(".security-item");
+
+        items.forEach((item) => {
+          item.classList.remove("completed");
+          item.addEventListener("click", function () {
+            if (!this.classList.contains("completed")) {
+              this.classList.add("completed");
+              securityCompleted++;
+
+              // Animate corresponding key
+              if (interactiveObjects[securityCompleted - 1]) {
+                gsap.to(interactiveObjects[securityCompleted - 1].material, {
+                  emissiveIntensity: 1,
+                  duration: 0.5,
+                });
+              }
+
+              if (securityCompleted === 4) {
+                setTimeout(() => {
+                  alert(
+                    "🎉 MISSION COMPLETE! You've successfully secured Alex's digital life. You are now a certified Digital Detective!"
+                  );
+                  showLesson();
+                  celebrateVictory();
+                }, 500);
+              }
+            }
+          });
+        });
+      }
+
+      function celebrateVictory() {
+        // Create particle explosion
+        for (let i = 0; i < 50; i++) {
+          const geometry = new THREE.SphereGeometry(0.2, 8, 8);
+          const material = new THREE.MeshBasicMaterial({
+            color: Math.random() > 0.5 ? 0x00ff88 : 0x00f6ff,
+          });
+          const particle = new THREE.Mesh(geometry, material);
+          particle.position.set(0, 5, 5);
+          scene.add(particle);
+
+          gsap.to(particle.position, {
+            x: (Math.random() - 0.5) * 20,
+            y: Math.random() * 10,
+            z: (Math.random() - 0.5) * 20,
+            duration: 2,
+            ease: "power2.out",
+            onComplete: () => scene.remove(particle),
+          });
+
+          gsap.to(particle.material, {
+            opacity: 0,
+            duration: 2,
+          });
+        }
+
+        // Change all buildings to green
+        buildings.forEach((building) => {
+          gsap.to(building.material.color, {
+            r: 0,
+            g: 1,
+            b: 0.5,
+            duration: 1,
+          });
+        });
+      }
+
+      // Navigation
+      function nextChapter() {
+        if (currentChapter < 4) {
+          document.getElementById("chapterPanel").classList.remove("active");
+          setTimeout(() => {
+            loadChapter(currentChapter + 1);
+          }, 500);
+        } else {
+          // Complete
+          document.getElementById("chapterPanel").classList.remove("active");
+          setTimeout(() => {
+            alert(
+              "🏆 CONGRATULATIONS, DIGITAL DETECTIVE!\n\nYou've completed your training and saved Alex from Phant0m.\n\nKey Lessons:\n✅ Verify emails before clicking\n✅ Use secure networks\n✅ Create strong passwords\n✅ Enable 2FA\n✅ Keep software updated\n✅ Backup your data\n\nStay safe in the digital world!"
+            );
+          }, 500);
+        }
+      }
+
+      function previousChapter() {
+        if (currentChapter > 0) {
+          document.getElementById("chapterPanel").classList.remove("active");
+          setTimeout(() => {
+            loadChapter(currentChapter - 1);
+          }, 500);
+        }
+      }
+
+      // Start Experience
+      function startExperience() {
+        document.getElementById("introScreen").classList.add("hidden");
+        setTimeout(() => {
+          loadChapter(0);
+        }, 500);
+      }
+
+      // Initialize on load
+      window.addEventListener("load", () => {
+        initScene();
+        animate();
+      });
+    </script>
+  </body>
+</html>
